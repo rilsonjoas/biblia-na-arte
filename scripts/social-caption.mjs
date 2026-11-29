@@ -21,6 +21,8 @@
  * afirmar a string exata sem depender do domínio real.
  */
 
+import { legendaDoAdvento } from './advent-captions.mjs';
+
 /** `utm_campaign` é FIXO de propósito: cada disparo é uma obra diferente,
  *  e um campaign por obra daria uma linha nova por dia no relatório sem
  *  responder pergunta nenhuma. O eixo "qual obra converte" já está no
@@ -101,11 +103,18 @@ function bareQuote(ref) {
 }
 
 /** Legenda do Instagram (e do Facebook, quando ele voltar a ser
- *  disparado — mesma voz, mesmo teto de 2200, sem motivo pra divergir). */
-export function buildCaption(artwork, { source = 'instagram', webBase }) {
-  const ref = pickReference(artwork.references ?? []);
+ *  disparado — mesma voz, mesmo teto de 2200, sem motivo pra divergir).
+ *  Com `date` dentro do Advento ao Natal, abre com o tempo litúrgico e usa o
+ *  versículo do dia no lugar da referência da obra (advent-captions.mjs). */
+export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
+  const tempo = legendaDoAdvento(date);
+  const ref = tempo ? null : pickReference(artwork.references ?? []);
   const intro = extractDescriptionIntro(artwork.description);
   const lines = [];
+
+  if (tempo) {
+    lines.push(tempo.titulo, '', tempo.reflexao, '', `"${tempo.texto}"`, `— ${tempo.referencia}`, '');
+  }
 
   lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''}`);
   lines.push(artwork.artistOrDirector);
@@ -129,7 +138,8 @@ export function buildCaption(artwork, { source = 'instagram', webBase }) {
   lines.push('');
   lines.push(`Veja a obra completa (contexto histórico, outras referências) em ${withUtm(artwork.id, source, webBase)}`);
   lines.push('');
-  lines.push('#BíbliaNaArte #ArteCristã #ArteSacra #Devocional');
+  const hashtags = '#BíbliaNaArte #ArteCristã #ArteSacra #Devocional';
+  lines.push(tempo ? `${tempo.hashtag} ${hashtags}` : hashtags);
 
   return lines.join('\n');
 }
@@ -144,9 +154,12 @@ export function buildCaption(artwork, { source = 'instagram', webBase }) {
  *  "legenda dentro do teto" e de "link presente", que é o contrato real
  *  desta função. Sem ele, um título catalogado com 400+ caracteres
  *  publicaria um post sem link e o cron reportaria sucesso. */
-export function buildThreadsCaption(artwork, { webBase }) {
-  const ref = pickReference(artwork.references ?? []);
+export function buildThreadsCaption(artwork, { webBase, date }) {
+  const tempo = legendaDoAdvento(date);
+  const ref = tempo ? null : pickReference(artwork.references ?? []);
   const lines = [];
+
+  if (tempo) lines.push(tempo.titulo, tempo.referencia, '');
 
   lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''} — ${artwork.artistOrDirector}`);
   if (ref) {
