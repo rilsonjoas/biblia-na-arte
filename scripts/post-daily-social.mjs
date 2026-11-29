@@ -39,6 +39,7 @@
  */
 
 import { buildCaption, buildThreadsCaption } from './social-caption.mjs';
+import { dataEmSaoPaulo } from './advent-captions.mjs';
 import { graphPost, waitForContainerReady, parsePlatforms } from './graph-api.mjs';
 
 const API_BASE = 'https://api-biblianaarte.narniano.com/api/v1';
@@ -159,14 +160,15 @@ async function main() {
   // alteração quando já está dentro do limite, senão adiciona moldura.
   // Threads continua na imagem original (nunca teve esse problema).
   const socialImageUrl = `${API_BASE}/artworks/${artwork.id}/social-image`;
-  const caption = buildCaption(artwork, { source: 'instagram', webBase: WEB_BASE });
+  const date = dataEmSaoPaulo();
+  const caption = buildCaption(artwork, { source: 'instagram', webBase: WEB_BASE, date });
   console.log('▶ Legenda (Instagram/Facebook) montada:\n' + caption);
 
   const jobs = [];
   if (PLATFORMS.has('instagram')) jobs.push(['Instagram', publishToInstagram(socialImageUrl, caption)]);
   if (PLATFORMS.has('facebook')) jobs.push(['Facebook', publishToFacebook(socialImageUrl, caption)]);
   if (PLATFORMS.has('threads')) {
-    const threadsCaption = buildThreadsCaption(artwork, { webBase: WEB_BASE });
+    const threadsCaption = buildThreadsCaption(artwork, { webBase: WEB_BASE, date });
     console.log('▶ Legenda (Threads) montada:\n' + threadsCaption);
     jobs.push(['Threads', publishToThreads(imageUrl, threadsCaption)]);
   }
