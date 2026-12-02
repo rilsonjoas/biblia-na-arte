@@ -55,26 +55,30 @@ describe('buildCaption (Instagram/Facebook)', () => {
         '',
         'Nápoles, 1890',
         '',
-        'Veja a obra completa (contexto histórico, outras referências) em ' +
-          'https://exemplo.test/obra/abc-123?utm_source=instagram&utm_medium=post&utm_campaign=artecristadiaria',
+        'Mais obras no link da bio.',
         '',
         '#BíbliaNaArte #ArteCristã #ArteSacra #Devocional',
       ].join('\n'),
     );
   });
 
-  test('o link carrega UTM com a source da plataforma', () => {
+  test('Instagram não leva URL na legenda (não é clicável); a ponte é o link da bio', () => {
     const ig = buildCaption(obra(), { webBase: WEB });
+    assert.ok(!/https?:\/\//.test(ig), 'URL na legenda do Instagram');
+    assert.ok(ig.includes('Mais obras no link da bio.'));
+  });
+
+  test('Facebook mantém o link com UTM da própria source (links clicam lá)', () => {
     const fb = buildCaption(obra(), { source: 'facebook', webBase: WEB });
-    assert.match(ig, /utm_source=instagram&utm_medium=post&utm_campaign=artecristadiaria/);
     assert.match(fb, /utm_source=facebook&utm_medium=post&utm_campaign=artecristadiaria/);
+    assert.ok(!fb.includes('link da bio'));
   });
 
   test('UTM tem campaign fixo, sem o id da obra', () => {
     // Campaign por obra criaria uma linha nova por dia no relatório sem
     // responder pergunta. O id fica no path, que é onde se segmenta.
-    const a = buildCaption(obra({ id: 'obra-um' }), { webBase: WEB });
-    const b = buildCaption(obra({ id: 'obra-dois' }), { webBase: WEB });
+    const a = buildCaption(obra({ id: 'obra-um' }), { source: 'facebook', webBase: WEB });
+    const b = buildCaption(obra({ id: 'obra-dois' }), { source: 'facebook', webBase: WEB });
     const campaign = (s) => s.match(/utm_campaign=([^&\s]+)/)[1];
     assert.equal(campaign(a), campaign(b));
     assert.ok(a.includes('/obra/obra-um'));
@@ -87,27 +91,32 @@ describe('buildCaption (Instagram/Facebook)', () => {
     assert.ok(!out.includes('null'));
   });
 
-  test('descrição longa corta no fim de uma frase quando há frase completa perto do teto', () => {
-    // O ponto precisa cair depois de 40% do teto (700 * 0.4 = 280), senão
-    // o corte por fronteira devolveria um fragmento curto demais.
-    const filler = 'x'.repeat(400);
-    const longa = `${filler} Fim de uma frase. ${'y'.repeat(600)}`;
+  test('descrição longa corta no fim de uma frase inteira, sem "(…)"', () => {
+    const resto = 'palavra '.repeat(80);
+    const longa = `${'Início da frase longa '.repeat(18)}termina aqui. Segunda frase que passa do teto. ${resto}`;
     const out = buildCaption(obra({ description: longa }), { webBase: WEB });
     const intro = out.split('\n')[3];
-    assert.ok(intro.length <= 715, `intro muito longa: ${intro.length}`);
-    assert.ok(intro.endsWith('Fim de uma frase. (…)'));
+    assert.ok(intro.length <= 700, `intro muito longa: ${intro.length}`);
+    assert.ok(intro.endsWith('termina aqui.'), intro.slice(-40));
+    assert.ok(!intro.includes('(…)'));
   });
 
-  test('sem frase completa após 40% do teto, corta seco e marca com (…)', () => {
-    // Fallback deliberado: cortar no ponto primitivo devolveria só os
-    // primeiros 40% do texto, o que é pior que um corte no meio de uma
-    // palavra. O "(…)" é a sinalização de que houve corte.
-    const longa = 'Uma frase. ' + 'z'.repeat(1200);
+  test('abreviação "c." e "séc." não vira fim de frase', () => {
+    const longa = `${'Texto de apoio da obra '.repeat(20)}pintado no séc. XVI e datado de c. 1609 em Antuérpia. ${'Mais um trecho comprido. '.repeat(30)}`;
     const out = buildCaption(obra({ description: longa }), { webBase: WEB });
     const intro = out.split('\n')[3];
-    assert.ok(intro.length <= 715, `intro muito longa: ${intro.length}`);
-    assert.ok(intro.endsWith(' (…)'));
-    assert.ok(intro.startsWith('Uma frase. '), 'não deve devolver só o fragmento curto');
+    assert.ok(intro.length <= 700);
+    assert.ok(!/(séc\.|\bc\.)$/.test(intro), intro.slice(-30));
+    assert.ok(/[.!?]$/.test(intro), intro.slice(-30));
+  });
+
+  test('sem frase completa que caiba, corta na última palavra e marca com reticências', () => {
+    const longa = 'palavra '.repeat(200);
+    const out = buildCaption(obra({ description: longa }), { webBase: WEB });
+    const intro = out.split('\n')[3];
+    assert.ok(intro.length <= 701, `intro muito longa: ${intro.length}`);
+    assert.ok(intro.endsWith('palavra…'), intro.slice(-20));
+    assert.ok(!intro.includes('(…)'));
   });
 
   test('markdown da descrição não vaza pra legenda', () => {
@@ -155,53 +164,32 @@ describe('buildCaption (Instagram/Facebook)', () => {
 });
 
 describe('buildThreadsCaption', () => {
-  test('formato enxuto: título, autor, referência e link, sem hashtags', () => {
+  test('formato enxuto: título, autor e referência, sem link e sem hashtags', () => {
     const out = buildThreadsCaption(obra(), { webBase: WEB });
     assert.equal(
       out,
-      [
-        'Jesus e a mulher Samaritana (1890) — Henryk Siemiradzki',
-        'João 4:7-30',
-        '',
-        'https://exemplo.test/obra/abc-123?utm_source=threads&utm_medium=post&utm_campaign=artecristadiaria',
-      ].join('\n'),
+      ['Jesus e a mulher Samaritana (1890) — Henryk Siemiradzki', 'João 4:7-30'].join('\n'),
     );
     assert.ok(!out.includes('#'));
   });
 
-  test('o link usa source=threads, diferente do Instagram', () => {
+  test('não leva URL (o link fica na bio do perfil)', () => {
     const out = buildThreadsCaption(obra(), { webBase: WEB });
-    assert.match(out, /utm_source=threads&/);
+    assert.ok(!/https?:\/\//.test(out));
   });
 
-  test('legenda fica dentro do teto de 500 com título realisticamente longo', () => {
-    // ~300 caracteres: título comprido de obra com nome do artista e
-    // sufixo. Ainda tem que caber E manter o link.
-    const out = buildThreadsCaption(
-      obra({ title: 'A Ressurreição de Lázaro na Capela Sistina, detalhe do registro inferior direito, Michelangelo Buonarroti' }),
-      { webBase: WEB },
-    );
-    assert.ok(out.length <= 500, `legenda passou do teto: ${out.length}`);
-    assert.ok(out.includes('utm_source=threads'), 'o link não pode sumir');
+  test('legenda fica dentro do teto de 500 mesmo com título enorme', () => {
+    for (const title of [
+      'A Ressurreição de Lázaro na Capela Sistina, detalhe do registro inferior direito, Michelangelo Buonarroti',
+      'T'.repeat(450),
+    ]) {
+      const out = buildThreadsCaption(obra({ title }), { webBase: WEB });
+      assert.ok(out.length <= 500, `legenda passou do teto: ${out.length}`);
+    }
   });
-
-  test.todo(
-    'título acima de ~430 caracteres perde o link (bug real, não coberto)',
-    () => {
-      // `truncateAtSentence` corta por fronteira de frase, e a última
-      // linha da legenda é uma URL nua. Com título desse tamanho o corte
-      // dispara e consome o link — o post sairia sem URL e o cron
-      // reportaria sucesso. Nenhum item do acervo atual tem título
-      // assim, e o acervo cresce por curadoria, então isso vira problema
-      // sozinho em algum momento.
-      // Contrato correto a adotar quando for corrigido: o link sobrevive ao corte.
-      const out = buildThreadsCaption(obra({ title: 'T'.repeat(450) }), { webBase: WEB });
-      assert.ok(out.includes('utm_source=threads'), 'o link tem que sobreviver ao corte');
-    },
-  );
 
   test('legenda com referência ausente não quebra', () => {
     const out = buildThreadsCaption(obra({ references: [] }), { webBase: WEB });
-    assert.ok(out.startsWith('Jesus e a mulher Samaritana (1890) — Henryk Siemiradzki\n\nhttps://'));
+    assert.equal(out, 'Jesus e a mulher Samaritana (1890) — Henryk Siemiradzki');
   });
 });

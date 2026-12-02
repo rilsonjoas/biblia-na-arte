@@ -59,6 +59,31 @@ function truncateAtSentence(text, maxChars) {
   return `${safe} (…)`;
 }
 
+/** Abreviações que terminam em ponto sem encerrar a frase ("séc. XVI", "c. 1609"). */
+const ABREVIACOES = new Set(['c', 'ca', 'séc', 'sec', 'cf', 'aprox', 'fig', 'vol', 'p', 'pp', 'n', 'nº', 'dr', 'dra', 'sr', 'sra', 'st', 'sta', 'são', 'a', 'd', 'ed', 'etc', 'ex']);
+
+function fimsDeFrase(text) {
+  const fins = [];
+  for (const m of text.matchAll(/[.!?…]+(?=\s+["“'(]?[A-ZÁÉÍÓÚÂÊÔÃÕÀÇ0-9]|$)/g)) {
+    const antes = text.slice(0, m.index).match(/([\p{L}º]+)$/u)?.[1]?.toLowerCase();
+    if (m[0] === '.' && antes && ABREVIACOES.has(antes)) continue;
+    fins.push(m.index + m[0].length);
+  }
+  return fins;
+}
+
+/** Descrição para legenda: termina sempre numa frase inteira, sem "(…)". Se nenhuma frase
+ *  inteira cabe em pelo menos 40% do teto, corta na última palavra e marca com "…". */
+function trimDescription(text, maxChars) {
+  if (text.length <= maxChars) return text;
+  const cabem = fimsDeFrase(text).filter((i) => i <= maxChars);
+  const ultimo = cabem[cabem.length - 1];
+  if (ultimo && ultimo >= maxChars * 0.4) return text.slice(0, ultimo).trim();
+  const corte = text.slice(0, maxChars);
+  const espaco = corte.lastIndexOf(' ');
+  return `${corte.slice(0, espaco > 0 ? espaco : maxChars).replace(/[\s,;:]+$/, '')}…`;
+}
+
 /** A `description` da obra é markdown (tem "**negrito**" e um cabeçalho
  *  "### Contexto Histórico" mais pra frente) — pra legenda queremos só
  *  o parágrafo introdutório (a descrição real da obra em si, sem o
@@ -121,7 +146,7 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
 
   if (intro) {
     lines.push('');
-    lines.push(truncateAtSentence(intro, MAX_DESCRIPTION_CHARS));
+    lines.push(trimDescription(intro, MAX_DESCRIPTION_CHARS));
   }
 
   if (ref?.passageText) {
@@ -136,7 +161,13 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
   }
 
   lines.push('');
-  lines.push(`Veja a obra completa (contexto histórico, outras referências) em ${withUtm(artwork.id, source, webBase)}`);
+  // Instagram não torna URL de legenda clicável e a rede não incentiva links: a ponte é o link da bio.
+  // O Facebook (hoje fora do disparo padrão) clica, e mantém o link com UTM.
+  lines.push(
+    source === 'instagram'
+      ? 'Mais obras no link da bio.'
+      : `Veja a obra completa (contexto histórico, outras referências) em ${withUtm(artwork.id, source, webBase)}`,
+  );
   lines.push('');
   const hashtags = '#BíbliaNaArte #ArteCristã #ArteSacra #Devocional';
   lines.push(tempo ? `${tempo.hashtag} ${hashtags}` : hashtags);
@@ -166,10 +197,8 @@ export function buildThreadsCaption(artwork, { webBase, date }) {
     lines.push(formatReference(ref));
   }
 
-  lines.push('');
-  lines.push(withUtm(artwork.id, 'threads', webBase));
-
-  const caption = lines.join('\n');
+  // Sem URL: o link do acervo fica na bio do perfil.
+  const caption = lines.join('\n').trim();
   // Rede de segurança: se mesmo assim passar de 500 (título muito
   // longo, por exemplo), corta o texto inteiro no limite.
   return caption.length <= THREADS_MAX_CHARS ? caption : truncateAtSentence(caption, THREADS_MAX_CHARS);
