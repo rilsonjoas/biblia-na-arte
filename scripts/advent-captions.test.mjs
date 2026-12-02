@@ -48,14 +48,14 @@ describe('legendas do Advento', () => {
     assert.ok(legenda.length <= 2200);
   });
 
-  test('Threads: leva o tempo litúrgico, o versículo do dia, o link e cabe em 500', () => {
+  test('Threads: leva o tempo litúrgico e o versículo do dia, sem link, e cabe em 500', () => {
     for (const dia of diasEntre('2026-11-29', '2027-01-06')) {
       const longa = { ...obra, title: 'A Sagrada Família com um Pastor e um título comprido', artistOrDirector: 'Bartolomé Esteban Murillo' };
       const legenda = buildThreadsCaption(longa, { webBase: WEB, date: dia });
       assert.ok(legenda.length <= 500, `${dia}: ${legenda.length}`);
       assert.ok(legenda.startsWith(legendaDoAdvento(dia).titulo), dia);
       assert.ok(legenda.includes(legendaDoAdvento(dia).referencia), dia);
-      assert.ok(legenda.includes(`${WEB}/obra/abc-123?utm_source=threads`), dia);
+      assert.ok(!/https?:\/\//.test(legenda), dia);
     }
   });
 
