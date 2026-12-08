@@ -55,6 +55,7 @@ describe('buildCaption (Instagram/Facebook)', () => {
         '',
         'Nápoles, 1890',
         '',
+        'Para quem você enviaria esta imagem?',
         'Mais obras no link da bio.',
         '',
         '#BíbliaNaArte #ArteCristã #ArteSacra #Devocional',
@@ -168,7 +169,12 @@ describe('buildThreadsCaption', () => {
     const out = buildThreadsCaption(obra(), { webBase: WEB });
     assert.equal(
       out,
-      ['Jesus e a mulher Samaritana (1890) — Henryk Siemiradzki', 'João 4:7-30'].join('\n'),
+      [
+        'Jesus e a mulher Samaritana (1890) — Henryk Siemiradzki',
+        'João 4:7-30',
+        '',
+        'Para quem você enviaria esta imagem?',
+      ].join('\n'),
     );
     assert.ok(!out.includes('#'));
   });
@@ -190,6 +196,6 @@ describe('buildThreadsCaption', () => {
 
   test('legenda com referência ausente não quebra', () => {
     const out = buildThreadsCaption(obra({ references: [] }), { webBase: WEB });
-    assert.equal(out, 'Jesus e a mulher Samaritana (1890) — Henryk Siemiradzki');
+    assert.equal(out, 'Jesus e a mulher Samaritana (1890) — Henryk Siemiradzki\n\nPara quem você enviaria esta imagem?');
   });
 });
