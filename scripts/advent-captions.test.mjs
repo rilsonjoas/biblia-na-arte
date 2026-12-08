@@ -38,9 +38,9 @@ describe('legendas do Advento', () => {
     assert.equal(dataEmSaoPaulo(new Date('2026-12-01T01:00:00Z')), '2026-11-30');
   });
 
-  test('Instagram: título do tempo, reflexão, versículo do dia e hashtag', () => {
+  test('Instagram: reflexão, título do tempo, versículo do dia e hashtag', () => {
     const legenda = buildCaption(obra, { webBase: WEB, date: '2026-11-30' });
-    assert.ok(legenda.startsWith('Advento, 1ª semana'));
+    assert.match(legenda, /\n\nAdvento, 1ª semana/);
     assert.match(legenda, /Emanuel, Deus conosco/);
     assert.match(legenda, /— Isaías 7:14/);
     assert.doesNotMatch(legenda, /Uzias/);
@@ -53,14 +53,66 @@ describe('legendas do Advento', () => {
       const longa = { ...obra, title: 'A Sagrada Família com um Pastor e um título comprido', artistOrDirector: 'Bartolomé Esteban Murillo' };
       const legenda = buildThreadsCaption(longa, { webBase: WEB, date: dia });
       assert.ok(legenda.length <= 500, `${dia}: ${legenda.length}`);
-      assert.ok(legenda.startsWith(legendaDoAdvento(dia).titulo), dia);
+      assert.ok(legenda.includes(legendaDoAdvento(dia).titulo), dia);
       assert.ok(legenda.includes(legendaDoAdvento(dia).referencia), dia);
       assert.ok(!/https?:\/\//.test(legenda), dia);
+      assert.ok(legenda.includes(legendaDoAdvento(dia).reflexao), dia);
     }
   });
 
   test('fora do período a legenda não muda', () => {
     assert.equal(buildCaption(obra, { webBase: WEB, date: '2027-01-07' }), buildCaption(obra, { webBase: WEB }));
     assert.match(buildCaption(obra, { webBase: WEB }), /Uzias/);
+  });
+});
+
+describe('formato do post (reflexão abre, pergunta fecha)', () => {
+  const obra = {
+    id: 'abc-123', title: 'Obra', year: '1500', artistOrDirector: 'Artista', location: 'Museu',
+    description: `${'Uma frase de descrição da obra. '.repeat(40)}`, references: [],
+  };
+  const opts = { webBase: 'https://exemplo.test', date: '2026-12-08' };
+
+  test('Instagram abre pela reflexão do dia, antes do título do tempo', () => {
+    const t = legendaDoAdvento('2026-12-08');
+    const linhas = buildCaption(obra, opts).split('\n');
+    assert.equal(linhas[0], t.reflexao);
+    assert.equal(linhas[2], t.titulo);
+  });
+
+  test('Instagram fecha com a pergunta do dia, antes da linha da bio', () => {
+    const t = legendaDoAdvento('2026-12-08');
+    assert.ok(buildCaption(obra, opts).includes(`${t.pergunta}\nMais obras no link da bio.`));
+  });
+
+  test('no período do Advento a descrição fica curta (até 400)', () => {
+    const desc = buildCaption(obra, opts).split('\n').find((l) => l.startsWith('Uma frase de descrição'));
+    assert.ok(desc.length <= 400, String(desc.length));
+    assert.ok(desc.endsWith('.'));
+  });
+
+  test('todo dia de 08/12 a 06/01 tem pergunta própria', () => {
+    for (let d = new Date('2026-12-08T12:00:00Z'); d <= new Date('2027-01-06T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1)) {
+      const dia = d.toISOString().slice(0, 10);
+      assert.match(legendaDoAdvento(dia).pergunta ?? '', /\?$/, dia);
+    }
+  });
+
+  test('fora do período, a pergunta vem de um conjunto fixo e não muda para a mesma obra', () => {
+    const a = buildCaption(obra, { webBase: 'https://exemplo.test', date: '2027-02-10' });
+    const b = buildCaption(obra, { webBase: 'https://exemplo.test', date: '2027-03-15' });
+    assert.equal(a, b);
+    assert.match(a, /\?\nMais obras no link da bio\./);
+  });
+
+  test('Threads abre pela reflexão, fecha com a pergunta e cabe em 500 com título longo', () => {
+    const t = legendaDoAdvento('2026-12-09');
+    const curta = buildThreadsCaption(obra, { ...opts, date: '2026-12-09' });
+    assert.ok(curta.startsWith(t.reflexao));
+    assert.ok(curta.endsWith(t.pergunta));
+    const longa = buildThreadsCaption({ ...obra, title: 'T'.repeat(450) }, { ...opts, date: '2026-12-09' });
+    assert.ok(longa.length <= 500, String(longa.length));
+    assert.ok(longa.startsWith(t.reflexao));
+    assert.ok(longa.endsWith(t.pergunta));
   });
 });

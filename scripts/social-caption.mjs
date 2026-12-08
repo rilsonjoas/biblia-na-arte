@@ -40,8 +40,25 @@ const UTM_CAMPAIGN = 'artecristadiaria';
 // Threads é bem mais curto (500 caracteres, link incluso, sem
 // encurtamento automático de URL) — legenda própria, mais enxuta.
 const MAX_DESCRIPTION_CHARS = 700;
+// No Advento a reflexão do dia é o centro; a ficha da obra fica curta para não diluir o tema.
+const MAX_DESCRIPTION_CHARS_SAZONAL = 400;
 const MAX_QUOTE_CHARS = 250;
 const THREADS_MAX_CHARS = 500;
+
+/** Pergunta de fecho para os dias sem texto próprio. Escolhida pelo id da obra, para a
+ *  mesma obra sempre receber a mesma pergunta. */
+const PERGUNTAS = [
+  'Que detalhe você viu primeiro?',
+  'O que esta cena diz a você hoje?',
+  'Em qual personagem você se vê?',
+  'Você já conhecia esta obra?',
+  'Para quem você enviaria esta imagem?',
+];
+
+function perguntaPadrao(artworkId) {
+  const soma = [...String(artworkId)].reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  return PERGUNTAS[soma % PERGUNTAS.length];
+}
 
 function withUtm(artworkId, source, webBase) {
   return `${webBase}/obra/${artworkId}?utm_source=${source}&utm_medium=post&utm_campaign=${UTM_CAMPAIGN}`;
@@ -138,7 +155,7 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
   const lines = [];
 
   if (tempo) {
-    lines.push(tempo.titulo, '', tempo.reflexao, '', `"${tempo.texto}"`, `— ${tempo.referencia}`, '');
+    lines.push(tempo.reflexao, '', tempo.titulo, `"${tempo.texto}"`, `— ${tempo.referencia}`, '');
   }
 
   lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''}`);
@@ -146,7 +163,7 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
 
   if (intro) {
     lines.push('');
-    lines.push(trimDescription(intro, MAX_DESCRIPTION_CHARS));
+    lines.push(trimDescription(intro, tempo ? MAX_DESCRIPTION_CHARS_SAZONAL : MAX_DESCRIPTION_CHARS));
   }
 
   if (ref?.passageText) {
@@ -161,6 +178,7 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
   }
 
   lines.push('');
+  lines.push(tempo?.pergunta ?? perguntaPadrao(artwork.id));
   // Instagram não torna URL de legenda clicável e a rede não incentiva links: a ponte é o link da bio.
   // O Facebook (hoje fora do disparo padrão) clica, e mantém o link com UTM.
   lines.push(
@@ -190,7 +208,7 @@ export function buildThreadsCaption(artwork, { webBase, date }) {
   const ref = tempo ? null : pickReference(artwork.references ?? []);
   const lines = [];
 
-  if (tempo) lines.push(tempo.titulo, tempo.referencia, '');
+  if (tempo) lines.push(tempo.reflexao, '', `${tempo.titulo} · ${tempo.referencia}`, '');
 
   lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''} — ${artwork.artistOrDirector}`);
   if (ref) {
@@ -198,8 +216,12 @@ export function buildThreadsCaption(artwork, { webBase, date }) {
   }
 
   // Sem URL: o link do acervo fica na bio do perfil.
-  const caption = lines.join('\n').trim();
-  // Rede de segurança: se mesmo assim passar de 500 (título muito
-  // longo, por exemplo), corta o texto inteiro no limite.
-  return caption.length <= THREADS_MAX_CHARS ? caption : truncateAtSentence(caption, THREADS_MAX_CHARS);
+  const pergunta = tempo?.pergunta ?? perguntaPadrao(artwork.id);
+  const fecho = `\n\n${pergunta}`;
+  const corpo = lines.join('\n').trim();
+  // Rede de segurança dos 500: quem encolhe é o corpo (título muito longo);
+  // a reflexão abre e a pergunta fecha, as duas ficam inteiras.
+  const teto = THREADS_MAX_CHARS - fecho.length;
+  const ajustado = corpo.length <= teto ? corpo : `${corpo.slice(0, teto - 1).trimEnd()}…`;
+  return `${ajustado}${fecho}`;
 }
