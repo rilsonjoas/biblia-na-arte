@@ -82,7 +82,7 @@ const TEMPOS = {
   },
   '2026-12-11': {
     titulo: "Advento, 2ª semana: os profetas e João Batista",
-    reflexao: "Joel lê com toda a atenção. A promessa que ele anunciou, o Espírito sobre toda a carne, é o que Cristo, esperado no Advento, veio cumprir.",
+    reflexao: "Joel lê com toda a atenção. Ele anunciou o Espírito derramado sobre toda a carne, e o Cristo que esperamos neste Advento é quem o derrama (Atos 2:33).",
     referencia: "Joel 2:28",
     texto: "E há de ser que, depois derramarei o meu Espírito sobre toda a carne, e vossos filhos e vossas filhas profetizarão, os vossos velhos terão sonhos, os vossos jovens terão visões.",
     pergunta: "Você tem lido alguma promessa com essa atenção?",
@@ -103,7 +103,7 @@ const TEMPOS = {
   },
   '2026-12-14': {
     titulo: "Advento, 3ª semana: alegria pelos nascimentos anunciados",
-    reflexao: "Zacarias, ainda mudo, escreve; Maria segura o recém-nascido. O menino que abrirá caminho para Cristo chegou: o Salvador está perto.",
+    reflexao: "Zacarias, ainda sem voz, escreve o nome do filho, e o pintor põe o menino no colo de Maria. Nasceu quem vai abrir caminho para Cristo: o Salvador está perto.",
     referencia: "Lucas 1:14",
     texto: "E terás prazer e alegria, e muitos se alegrarão no seu nascimento,",
     pergunta: "Que sinal de que Deus está agindo você já viu neste ano?",
@@ -131,7 +131,7 @@ const TEMPOS = {
   },
   '2026-12-18': {
     titulo: "Advento, a chegada se aproxima",
-    reflexao: "Procure José dormindo à esquerda e, depois, Maria sobre o jumento: o mosaico conta o sonho e a estrada. O Advento é obedecer e caminhar.",
+    reflexao: "Procure José dormindo à esquerda e, depois, Maria sobre o jumento. José ouve em sonho, levanta e caminha. Nós também podemos esperar obedecendo.",
     referencia: "Mateus 1:20",
     texto: "E, projetando ele isto, eis que em sonho lhe apareceu um anjo do Senhor, dizendo: José, filho de Davi, não temas receber a Maria, tua mulher, porque o que nela está gerado é do Espírito Santo;",
     pergunta: "Qual passo de obediência está diante de você?",
@@ -152,7 +152,7 @@ const TEMPOS = {
   },
   '2026-12-21': {
     titulo: "Advento, a chegada se aproxima",
-    reflexao: "De mãos cruzadas sobre o peito e com a pomba acima, Maria recebe o anúncio. Não entende tudo e se entrega assim mesmo: o sim do Advento.",
+    reflexao: "De mãos cruzadas sobre o peito e com a pomba acima, Maria recebe o anúncio. Ela não entende tudo e se entrega assim mesmo: ‘cumpra-se em mim’.",
     referencia: "Lucas 1:38",
     texto: "Disse então Maria: Eis aqui a serva do Senhor; cumpra-se em mim segundo a tua palavra. E o anjo ausentou-se dela.",
     pergunta: "A que você precisa dizer sim a Deus?",
@@ -187,7 +187,7 @@ const TEMPOS = {
   },
   '2026-12-26': {
     titulo: "Tempo do Natal",
-    reflexao: "No dia seguinte ao Natal, a tradição lembra Estêvão. De joelhos sob as pedras, ele entrega a vida ao Senhor que nasceu em Belém.",
+    reflexao: "No dia seguinte ao Natal, muitas igrejas lembram Estêvão. De joelhos sob as pedras, ele entrega a vida ao Senhor que nasceu em Belém.",
     referencia: "Atos 7:59",
     texto: "E apedrejaram a Estêvão que em invocação dizia: Senhor Jesus, recebe o meu espírito.",
     pergunta: "O que muda quando o Natal vira entrega?",
@@ -201,14 +201,14 @@ const TEMPOS = {
   },
   '2026-12-28': {
     titulo: "Tempo do Natal",
-    reflexao: "Uma mãe se curva sobre o filho. A tradição lembra hoje os meninos de Belém: o Natal chegou a um mundo violento, e a Escritura não esconde o choro.",
+    reflexao: "Uma mãe se curva sobre o filho. Muitas igrejas lembram hoje os meninos de Belém: o Natal chegou a um mundo violento, e a Escritura não esconde o choro.",
     referencia: "Mateus 2:18",
     texto: "Em Ramá se ouviu uma voz, Lamentação, choro e grande pranto: Raquel chorando os seus filhos, E não quer ser consolada, porque já não existem.",
     pergunta: "Por quem você pode orar hoje?",
   },
   '2026-12-29': {
     titulo: "Tempo do Natal",
-    reflexao: "No templo escuro, a luz cai sobre Simeão com o menino. Ele esperou a vida inteira e agora pode partir em paz.",
+    reflexao: "No templo escuro, a luz cai sobre Simeão com o menino. Ele esperava a consolação de Israel, e agora pode partir em paz.",
     referencia: "Lucas 2:29-30",
     texto: "Agora, Senhor, despedes em paz o teu servo, Segundo a tua palavra; Pois já os meus olhos viram a tua salvação,",
     pergunta: "O que você esperou por muito tempo?",
@@ -257,7 +257,7 @@ const TEMPOS = {
   },
   '2027-01-05': {
     titulo: "Tempo do Natal",
-    reflexao: "O rei mais velho se ajoelha, e duas crianças espiam à esquerda. Diante do menino, a grandeza se curva.",
+    reflexao: "O mais velho dos magos se ajoelha, e duas crianças espiam à esquerda. Um homem rico e importante se curva diante de um bebê.",
     referencia: "Mateus 2:10",
     texto: "E, vendo eles a estrela, regozijaram-se muito com grande alegria.",
     pergunta: "Em qual personagem desta cena você se vê?",
