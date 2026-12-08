@@ -56,6 +56,7 @@ describe('legendas do Advento', () => {
       assert.ok(legenda.startsWith(legendaDoAdvento(dia).titulo), dia);
       assert.ok(legenda.includes(legendaDoAdvento(dia).referencia), dia);
       assert.ok(!/https?:\/\//.test(legenda), dia);
+      assert.ok(legenda.includes(legendaDoAdvento(dia).reflexao), dia);
     }
   });
 

@@ -190,7 +190,7 @@ export function buildThreadsCaption(artwork, { webBase, date }) {
   const ref = tempo ? null : pickReference(artwork.references ?? []);
   const lines = [];
 
-  if (tempo) lines.push(tempo.titulo, tempo.referencia, '');
+  if (tempo) lines.push(tempo.titulo, '', tempo.reflexao, tempo.referencia, '');
 
   lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''} — ${artwork.artistOrDirector}`);
   if (ref) {
