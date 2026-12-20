@@ -1,10 +1,15 @@
-name: Publicar Pintura do Dia (Instagram + Threads)
+name: Publicar Pintura do Dia (Instagram)
 
 # Publica automaticamente a Pintura do Dia (GET /artworks/daily) na
-# conta @artecristadiaria (Instagram) e no Threads, todo dia. Ver
+# conta @artecristadiaria (Instagram), todo dia. Ver
 # docs/ROADMAP.md — "Publicação automática — Arte Cristã Diária" — pra
 # todo o histórico da configuração de cada plataforma e decisões
 # tomadas.
+#
+# Threads tirado do padrão em 2026-12-20 — decisão do Rilson: o token da sessão
+# foi invalidado pela Meta e o workflow ficava vermelho todo dia (o Instagram
+# publicava normalmente). Código e secrets continuam; dá pra publicar lá via
+# workflow_dispatch (`platforms: instagram,threads`).
 #
 # Facebook tirado do padrão em 2026-09-11 — decisão do Rilson, não
 # pendência técnica: a Página nunca teve retorno de engajamento que
@@ -41,7 +46,7 @@ on:
       platforms:
         description: 'Quais publicar (separado por vírgula): instagram,facebook,threads'
         required: false
-        default: 'instagram,threads'
+        default: 'instagram'
 
 permissions:
   contents: read
@@ -59,12 +64,12 @@ jobs:
       - name: Publica a Pintura do Dia
         env:
           # No disparo via VPS (workflow_dispatch sem inputs) cai no
-          # padrão (Instagram+Threads — Facebook tirado do padrão em
+          # padrão (só Instagram — Threads e Facebook tirados do padrão em
           # 2026-09-11, decisão do Rilson, ver comentário no topo do
           # arquivo). No disparo manual, respeita o que foi escolhido —
           # inclusive `facebook`, se um dia quiser publicar lá nesse dia
           # específico sem mudar o padrão.
-          PLATFORMS: ${{ github.event.inputs.platforms || 'instagram,threads' }}
+          PLATFORMS: ${{ github.event.inputs.platforms || 'instagram' }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
           INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
           FACEBOOK_PAGE_ACCESS_TOKEN: ${{ secrets.FACEBOOK_PAGE_ACCESS_TOKEN }}
