@@ -38,9 +38,9 @@ describe('legendas do Advento', () => {
     assert.equal(dataEmSaoPaulo(new Date('2026-12-01T01:00:00Z')), '2026-11-30');
   });
 
-  test('Instagram: reflexão, título do tempo, versículo do dia e hashtag', () => {
+  test('Instagram: título do tempo, obra, reflexão, versículo do dia e hashtag', () => {
     const legenda = buildCaption(obra, { webBase: WEB, date: '2026-11-30' });
-    assert.match(legenda, /\n\nAdvento, 1ª semana/);
+    assert.ok(legenda.startsWith('Advento, 1ª semana'));
     assert.match(legenda, /Emanuel, Deus conosco/);
     assert.match(legenda, /— Isaías 7:14/);
     assert.doesNotMatch(legenda, /Uzias/);
@@ -73,11 +73,13 @@ describe('formato do post (reflexão abre, pergunta fecha)', () => {
   };
   const opts = { webBase: 'https://exemplo.test', date: '2026-12-08' };
 
-  test('Instagram abre pela reflexão do dia, antes do título do tempo', () => {
+  test('Instagram abre dizendo o período e a obra, e só depois traz a reflexão', () => {
     const t = legendaDoAdvento('2026-12-08');
     const linhas = buildCaption(obra, opts).split('\n');
-    assert.equal(linhas[0], t.reflexao);
-    assert.equal(linhas[2], t.titulo);
+    assert.equal(linhas[0], t.titulo);
+    assert.equal(linhas[1], 'Obra (1500), Artista');
+    assert.equal(linhas[2], '');
+    assert.equal(linhas[3], t.reflexao);
   });
 
   test('Instagram fecha com a pergunta do dia, antes da linha da bio', () => {
@@ -108,11 +110,11 @@ describe('formato do post (reflexão abre, pergunta fecha)', () => {
   test('Threads abre pela reflexão, fecha com a pergunta e cabe em 500 com título longo', () => {
     const t = legendaDoAdvento('2026-12-09');
     const curta = buildThreadsCaption(obra, { ...opts, date: '2026-12-09' });
-    assert.ok(curta.startsWith(t.reflexao));
+    assert.ok(curta.startsWith(`${t.titulo}\nObra (1500), Artista\n\n${t.reflexao}`));
     assert.ok(curta.endsWith(t.pergunta));
     const longa = buildThreadsCaption({ ...obra, title: 'T'.repeat(450) }, { ...opts, date: '2026-12-09' });
     assert.ok(longa.length <= 500, String(longa.length));
-    assert.ok(longa.startsWith(t.reflexao));
+    assert.ok(longa.startsWith(t.titulo));
     assert.ok(longa.endsWith(t.pergunta));
   });
 });
