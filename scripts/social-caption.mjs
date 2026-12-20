@@ -21,7 +21,20 @@
  * afirmar a string exata sem depender do domínio real.
  */
 
+import { readFileSync } from 'node:fs';
 import { legendaDoAdvento } from './advent-captions.mjs';
+
+/** Ganchos curados por obra (id → { gancho, pergunta? }), escritos olhando a imagem.
+ *  Só os próximos 30 dias têm obra gravada na API, então o arquivo é renovado toda semana;
+ *  obra sem entrada cai na descrição. */
+function carregarGanchos() {
+  try {
+    return JSON.parse(readFileSync(new URL('./data/hooks.json', import.meta.url), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+const GANCHOS = carregarGanchos();
 
 /** `utm_campaign` é FIXO de propósito: cada disparo é uma obra diferente,
  *  e um campaign por obra daria uma linha nova por dia no relatório sem
@@ -39,10 +52,11 @@ const UTM_CAMPAIGN = 'artecristadiaria';
 // pras duas (mesma voz, mesma legenda, sem motivo real pra divergir).
 // Threads é bem mais curto (500 caracteres, link incluso, sem
 // encurtamento automático de URL) — legenda própria, mais enxuta.
-const MAX_DESCRIPTION_CHARS = 700;
+const MAX_DESCRIPTION_CHARS = 450;
 // No Advento a reflexão do dia é o centro; a ficha da obra fica curta para não diluir o tema.
 const MAX_DESCRIPTION_CHARS_SAZONAL = 400;
 const MAX_QUOTE_CHARS = 250;
+const MAX_LOCATION_CHARS = 100;
 const THREADS_MAX_CHARS = 500;
 
 /** Pergunta de fecho para os dias sem texto próprio. Escolhida pelo id da obra, para a
@@ -69,18 +83,6 @@ function withUtm(artworkId, source, webBase) {
   return `${webBase}/obra/${artworkId}?utm_source=${source}&utm_medium=post&utm_campaign=${UTM_CAMPAIGN}`;
 }
 
-/** Corta um texto até o fim da última frase completa antes do limite —
- *  nunca corta uma frase no meio. Usado tanto pra citação bíblica
- *  (passagens de capítulo inteiro chegam a ~2200 caracteres) quanto
- *  pra descrição da obra (a intro chega a mais de 3000). */
-function truncateAtSentence(text, maxChars) {
-  if (text.length <= maxChars) return text;
-  const cut = text.slice(0, maxChars);
-  const lastPeriod = cut.lastIndexOf('.');
-  const safe = lastPeriod > maxChars * 0.4 ? cut.slice(0, lastPeriod + 1) : cut;
-  return `${safe} (…)`;
-}
-
 /** Abreviações que terminam em ponto sem encerrar a frase ("séc. XVI", "c. 1609"). */
 const ABREVIACOES = new Set(['c', 'ca', 'séc', 'sec', 'cf', 'aprox', 'fig', 'vol', 'p', 'pp', 'n', 'nº', 'dr', 'dra', 'sr', 'sra', 'st', 'sta', 'são', 'a', 'd', 'ed', 'etc', 'ex']);
 
@@ -92,6 +94,18 @@ function fimsDeFrase(text) {
     fins.push(m.index + m[0].length);
   }
   return fins;
+}
+
+/** Citação bíblica para legenda: sempre termina em frase inteira, sem "(…)". Se nenhuma frase
+ *  fecha dentro do teto, aceita a primeira frase inteira até o dobro dele; se nem essa cabe,
+ *  devolve null e a legenda sai sem citação. */
+function trimQuote(text, maxChars) {
+  if (text.length <= maxChars) return text;
+  const fins = fimsDeFrase(text);
+  const cabem = fins.filter((i) => i <= maxChars);
+  if (cabem.length) return text.slice(0, cabem[cabem.length - 1]).trim();
+  const primeira = fins[0];
+  return primeira && primeira <= maxChars * 2 ? text.slice(0, primeira).trim() : null;
 }
 
 /** Descrição para legenda: termina sempre numa frase inteira, sem "(…)". Se nenhuma frase
@@ -130,7 +144,8 @@ function pickReference(references) {
 }
 
 function formatReference(ref) {
-  return ref.verses ? `${ref.book} ${ref.chapter}:${ref.verses}` : `${ref.book} ${ref.chapter}`;
+  const versos = ref.verses?.replace(/[\s,;]+$/, '');
+  return versos ? `${ref.book} ${ref.chapter}:${versos}` : `${ref.book} ${ref.chapter}`;
 }
 
 /** Alguns trechos de `passageText` são o MEIO de uma frase maior (ex.:
@@ -153,8 +168,9 @@ function bareQuote(ref) {
  *  disparado — mesma voz, mesmo teto de 2200, sem motivo pra divergir).
  *  Com `date` dentro do Advento ao Natal, abre com o tempo litúrgico e usa o
  *  versículo do dia no lugar da referência da obra (advent-captions.mjs). */
-export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
+export function buildCaption(artwork, { source = 'instagram', webBase, date, hooks = GANCHOS }) {
   const tempo = legendaDoAdvento(date);
+  const gancho = tempo ? null : hooks[artwork.id] ?? null;
   const ref = tempo ? null : pickReference(artwork.references ?? []);
   const intro = extractDescriptionIntro(artwork.description);
   const lines = [];
@@ -167,24 +183,29 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
     lines.push(artwork.artistOrDirector);
   }
 
-  if (intro) {
+  if (gancho?.gancho) {
+    lines.push('', gancho.gancho);
+  } else if (intro) {
     lines.push('');
     lines.push(trimDescription(intro, tempo ? MAX_DESCRIPTION_CHARS_SAZONAL : MAX_DESCRIPTION_CHARS));
   }
 
-  if (ref?.passageText) {
+  const citacao = ref?.passageText ? trimQuote(bareQuote(ref), MAX_QUOTE_CHARS) : null;
+  if (citacao) {
     lines.push('');
-    lines.push(`"${truncateAtSentence(bareQuote(ref), MAX_QUOTE_CHARS)}"`);
+    lines.push(`"${citacao}"`);
     lines.push(`— ${formatReference(ref)}`);
   }
 
-  if (artwork.location) {
+  const local = artwork.location?.replace(/\*+/g, '').trim();
+  // Localização "Não confirmada" é nota interna do acervo e a bibliográfica longa vira parede de texto.
+  if (local && !/^não confirmad/i.test(local) && local.length <= MAX_LOCATION_CHARS) {
     lines.push('');
-    lines.push(artwork.location);
+    lines.push(local);
   }
 
   lines.push('');
-  lines.push(tempo?.pergunta ?? perguntaPadrao(artwork.id));
+  lines.push(tempo?.pergunta ?? gancho?.pergunta ?? perguntaPadrao(artwork.id));
   // Instagram não torna URL de legenda clicável e a rede não incentiva links: a ponte é o link da bio.
   // O Facebook (hoje fora do disparo padrão) clica, e mantém o link com UTM.
   lines.push(
