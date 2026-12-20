@@ -60,6 +60,11 @@ function perguntaPadrao(artworkId) {
   return PERGUNTAS[soma % PERGUNTAS.length];
 }
 
+/** "Título (ano), Artista": a abertura dos posts de tempo litúrgico. */
+function tituloEAutor(artwork) {
+  return `${artwork.title}${artwork.year ? ` (${artwork.year})` : ''}, ${artwork.artistOrDirector}`;
+}
+
 function withUtm(artworkId, source, webBase) {
   return `${webBase}/obra/${artworkId}?utm_source=${source}&utm_medium=post&utm_campaign=${UTM_CAMPAIGN}`;
 }
@@ -155,11 +160,12 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date }) {
   const lines = [];
 
   if (tempo) {
-    lines.push(tempo.reflexao, '', tempo.titulo, `"${tempo.texto}"`, `— ${tempo.referencia}`, '');
+    // Quem vê o post precisa saber de cara o período e qual é a obra; a reflexão vem depois.
+    lines.push(tempo.titulo, tituloEAutor(artwork), '', tempo.reflexao, '', `"${tempo.texto}"`, `— ${tempo.referencia}`);
+  } else {
+    lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''}`);
+    lines.push(artwork.artistOrDirector);
   }
-
-  lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''}`);
-  lines.push(artwork.artistOrDirector);
 
   if (intro) {
     lines.push('');
@@ -208,9 +214,8 @@ export function buildThreadsCaption(artwork, { webBase, date }) {
   const ref = tempo ? null : pickReference(artwork.references ?? []);
   const lines = [];
 
-  if (tempo) lines.push(tempo.reflexao, '', `${tempo.titulo} · ${tempo.referencia}`, '');
-
-  lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''} — ${artwork.artistOrDirector}`);
+  if (tempo) lines.push(tempo.titulo, tituloEAutor(artwork), '', tempo.reflexao, tempo.referencia);
+  else lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''} — ${artwork.artistOrDirector}`);
   if (ref) {
     lines.push(formatReference(ref));
   }
