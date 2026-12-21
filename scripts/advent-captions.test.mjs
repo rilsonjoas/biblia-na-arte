@@ -101,8 +101,8 @@ describe('formato do post (reflexão abre, pergunta fecha)', () => {
   });
 
   test('fora do período, a pergunta vem de um conjunto fixo e não muda para a mesma obra', () => {
-    const a = buildCaption(obra, { webBase: 'https://exemplo.test', date: '2027-02-10' });
-    const b = buildCaption(obra, { webBase: 'https://exemplo.test', date: '2027-03-15' });
+    const a = buildCaption(obra, { webBase: 'https://exemplo.test', date: '2027-01-20' });
+    const b = buildCaption(obra, { webBase: 'https://exemplo.test', date: '2027-08-10' });
     assert.equal(a, b);
     assert.match(a, /\?\nMais obras no link da bio\./);
   });

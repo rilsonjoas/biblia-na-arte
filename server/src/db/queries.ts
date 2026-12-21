@@ -16,6 +16,7 @@ import type { ListArtworksQuery, SearchArtworksQuery } from '../schemas/artwork.
 import type { CreateSubmissionInput, UpdateSubmissionInput } from '../schemas/submission.schema.js';
 import { getLectionaryEntry, SEASON_THEME_SLUGS, todaySaoPaulo } from '../lib/lectionary-refs.js';
 import { getAdventPlanSlugs } from '../lib/advent-plan.js';
+import { getLiturgicalPlanSlugs } from '../lib/liturgical-plan.js';
 import {
   DAILY_NO_REPEAT_WINDOW_DAYS,
   DAILY_PERSIST_AHEAD_DAYS,
@@ -361,7 +362,7 @@ async function findPersistedDailyArtwork(dateStr: string, exec: Executor = db): 
 async function getPlannedArtworkIds(de: string, ate: string, exec: Executor = db): Promise<Map<string, string>> {
   const slugsPorData = new Map<string, readonly string[]>();
   for (let d = de; d <= ate; d = shiftDate(d, 1)) {
-    const slugs = getAdventPlanSlugs(d);
+    const slugs = getAdventPlanSlugs(d) ?? getLiturgicalPlanSlugs(d);
     if (slugs) slugsPorData.set(d, slugs);
   }
   if (slugsPorData.size === 0) return new Map();
@@ -394,7 +395,7 @@ async function computeDailyArtworkId(
   exec: Executor = db,
   bothSides = false,
 ): Promise<string | undefined> {
-  // Advento e Natal (até 06/01): lista curada, por cima do lecionário e da janela de não repetição.
+  // Advento e Natal (até 06/01) e dias-chave da Quaresma à Páscoa e Pentecostes: lista curada, por cima do lecionário e da janela de não repetição.
   const planejada = (await getPlannedArtworkIds(dateStr, dateStr, exec)).get(dateStr);
   if (planejada) return planejada;
 
