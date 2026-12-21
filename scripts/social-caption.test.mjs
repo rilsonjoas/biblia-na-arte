@@ -238,6 +238,63 @@ describe('buildCaption - obra com gancho curado (fora dos tempos litúrgicos)', 
   });
 });
 
+describe('buildCaption - tempos litúrgicos da Páscoa (Quaresma a Pentecostes)', () => {
+  const hooks = { 'abc-123': { gancho: 'Repare na mulher com o cântaro.', pergunta: 'Que pergunta você faria a ele?' } };
+
+  test('semana comum: período e obra na abertura, gancho, reflexão da semana e o versículo da obra', () => {
+    const out = buildCaption(obra(), { webBase: WEB, hooks, date: '2027-02-16' });
+    assert.equal(
+      out,
+      [
+        'Quaresma, 1ª semana: deserto e tentação',
+        'Jesus e a mulher Samaritana (1890), Henryk Siemiradzki',
+        '',
+        'Repare na mulher com o cântaro.',
+        '',
+        'Jesus jejuou quarenta dias no deserto e respondeu à tentação com a Palavra de Deus. A Quaresma começa com essa mesma fome e essa mesma resposta.',
+        '',
+        '"Se alguém me desse a beber, eu não teria sede."',
+        '— João 4:7-30',
+        '',
+        'Nápoles, 1890',
+        '',
+        'Que pergunta você faria a ele?',
+        'Mais obras no link da bio.',
+        '',
+        '#Quaresma #BíbliaNaArte #ArteCristã #ArteSacra #Devocional',
+      ].join('\n'),
+    );
+  });
+
+  test('dia-chave usa o versículo e a pergunta do dia, não os da obra', () => {
+    const out = buildCaption(obra(), { webBase: WEB, hooks, date: '2027-03-26' });
+    assert.ok(out.startsWith('Sexta-feira Santa\nJesus e a mulher Samaritana (1890), Henryk Siemiradzki'));
+    assert.ok(out.includes('"E, quando Jesus tomou o vinagre, disse: Está consumado.'));
+    assert.ok(out.includes('— João 19:30'));
+    assert.ok(!out.includes('— João 4:7-30'));
+    assert.ok(out.includes('O que a cruz diz a você hoje?'));
+    assert.ok(out.includes('#SemanaSanta #BíbliaNaArte'));
+  });
+
+  test('sem gancho cai na descrição da obra', () => {
+    const out = buildCaption(obra(), { webBase: WEB, hooks: {}, date: '2027-04-06' });
+    assert.ok(out.includes('Encontro inesperado à beira do poço.'));
+    assert.ok(out.startsWith('Páscoa, 2ª semana: ver e crer'));
+  });
+
+  test('Tempo Comum continua sem linha sazonal', () => {
+    const out = buildCaption(obra(), { webBase: WEB, hooks, date: '2027-01-20' });
+    assert.ok(out.startsWith('Jesus e a mulher Samaritana (1890)\nHenryk Siemiradzki'));
+  });
+
+  test('Threads em dia comum de Quaresma não imprime "undefined"', () => {
+    const out = buildThreadsCaption(obra(), { webBase: WEB, date: '2027-02-16' });
+    assert.ok(!out.includes('undefined'));
+    assert.ok(out.length <= 500);
+    assert.ok(out.startsWith('Quaresma, 1ª semana'));
+  });
+});
+
 describe('buildCaption - citação bíblica nunca sai cortada com "(…)"', () => {
   const passagem =
     'Mas o anjo do Senhor subiu de Gilgal a Boquim e disse: Do Egito vos fiz subir. ' +

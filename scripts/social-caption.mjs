@@ -23,6 +23,7 @@
 
 import { readFileSync } from 'node:fs';
 import { legendaDoAdvento } from './advent-captions.mjs';
+import { legendaLiturgica } from './liturgical-captions.mjs';
 
 /** Ganchos curados por obra (id → { gancho, pergunta? }), escritos olhando a imagem.
  *  Só os próximos 30 dias têm obra gravada na API, então o arquivo é renovado toda semana;
@@ -169,15 +170,21 @@ function bareQuote(ref) {
  *  Com `date` dentro do Advento ao Natal, abre com o tempo litúrgico e usa o
  *  versículo do dia no lugar da referência da obra (advent-captions.mjs). */
 export function buildCaption(artwork, { source = 'instagram', webBase, date, hooks = GANCHOS }) {
-  const tempo = legendaDoAdvento(date);
-  const gancho = tempo ? null : hooks[artwork.id] ?? null;
-  const ref = tempo ? null : pickReference(artwork.references ?? []);
+  const advento = legendaDoAdvento(date);
+  const liturgico = advento ? null : legendaLiturgica(date);
+  const tempo = advento ?? liturgico;
+  // O Advento tem texto próprio por dia e versículo do dia; nos demais períodos o versículo é o da obra, salvo dia-chave.
+  const versiculoDoDia = tempo?.texto ? { texto: tempo.texto, referencia: tempo.referencia } : null;
+  const ref = versiculoDoDia ? null : pickReference(artwork.references ?? []);
+  const gancho = advento ? null : hooks[artwork.id] ?? null;
   const intro = extractDescriptionIntro(artwork.description);
   const lines = [];
 
-  if (tempo) {
+  if (advento) {
     // Quem vê o post precisa saber de cara o período e qual é a obra; a reflexão vem depois.
     lines.push(tempo.titulo, tituloEAutor(artwork), '', tempo.reflexao, '', `"${tempo.texto}"`, `— ${tempo.referencia}`);
+  } else if (liturgico) {
+    lines.push(tempo.titulo, tituloEAutor(artwork));
   } else {
     lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''}`);
     lines.push(artwork.artistOrDirector);
@@ -185,9 +192,15 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date, hoo
 
   if (gancho?.gancho) {
     lines.push('', gancho.gancho);
+  } else if (intro && !advento) {
+    lines.push('', trimDescription(intro, liturgico ? MAX_DESCRIPTION_CHARS_SAZONAL : MAX_DESCRIPTION_CHARS));
   } else if (intro) {
-    lines.push('');
-    lines.push(trimDescription(intro, tempo ? MAX_DESCRIPTION_CHARS_SAZONAL : MAX_DESCRIPTION_CHARS));
+    lines.push('', trimDescription(intro, MAX_DESCRIPTION_CHARS_SAZONAL));
+  }
+
+  if (liturgico) {
+    lines.push('', tempo.reflexao);
+    if (versiculoDoDia) lines.push('', `"${versiculoDoDia.texto}"`, `— ${versiculoDoDia.referencia}`);
   }
 
   const citacao = ref?.passageText ? trimQuote(bareQuote(ref), MAX_QUOTE_CHARS) : null;
@@ -231,11 +244,11 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date, hoo
  *  desta função. Sem ele, um título catalogado com 400+ caracteres
  *  publicaria um post sem link e o cron reportaria sucesso. */
 export function buildThreadsCaption(artwork, { webBase, date }) {
-  const tempo = legendaDoAdvento(date);
-  const ref = tempo ? null : pickReference(artwork.references ?? []);
+  const tempo = legendaDoAdvento(date) ?? legendaLiturgica(date);
+  const ref = tempo?.referencia ? null : pickReference(artwork.references ?? []);
   const lines = [];
 
-  if (tempo) lines.push(tempo.titulo, tituloEAutor(artwork), '', tempo.reflexao, tempo.referencia);
+  if (tempo) lines.push(tempo.titulo, tituloEAutor(artwork), '', tempo.reflexao, ...(tempo.referencia ? [tempo.referencia] : []));
   else lines.push(`${artwork.title}${artwork.year ? ` (${artwork.year})` : ''} — ${artwork.artistOrDirector}`);
   if (ref) {
     lines.push(formatReference(ref));
