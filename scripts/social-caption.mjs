@@ -223,7 +223,7 @@ export function buildCaption(artwork, { source = 'instagram', webBase, date, hoo
   // O Facebook (hoje fora do disparo padrão) clica, e mantém o link com UTM.
   lines.push(
     source === 'instagram'
-      ? 'Mais obras no link da bio.'
+      ? 'Siga para receber uma pintura bíblica por dia. Mais obras no link da bio.'
       : `Veja a obra completa (contexto histórico, outras referências) em ${withUtm(artwork.id, source, webBase)}`,
   );
   lines.push('');

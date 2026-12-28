@@ -57,7 +57,7 @@ describe('buildCaption (Instagram/Facebook)', () => {
         'Nápoles, 1890',
         '',
         'Para quem você enviaria esta imagem?',
-        'Mais obras no link da bio.',
+        'Siga para receber uma pintura bíblica por dia. Mais obras no link da bio.',
         '',
         '#BíbliaNaArte #ArteCristã #ArteSacra #Devocional',
       ].join('\n'),
@@ -211,7 +211,7 @@ describe('buildCaption - obra com gancho curado (fora dos tempos litúrgicos)', 
         'Nápoles, 1890',
         '',
         'Que pergunta você faria a ele neste poço?',
-        'Mais obras no link da bio.',
+        'Siga para receber uma pintura bíblica por dia. Mais obras no link da bio.',
         '',
         '#BíbliaNaArte #ArteCristã #ArteSacra #Devocional',
       ].join('\n'),
@@ -221,7 +221,7 @@ describe('buildCaption - obra com gancho curado (fora dos tempos litúrgicos)', 
   test('gancho sem pergunta própria usa a pergunta padrão da obra', () => {
     const out = buildCaption(obra(), { webBase: WEB, hooks: { 'abc-123': { gancho: 'Repare no poço.' } } });
     assert.ok(out.includes('Repare no poço.'));
-    assert.ok(/\n(Que detalhe|O que esta cena|Em qual personagem|Você já conhecia|Para quem)[^\n]*\nMais obras/.test(out));
+    assert.ok(/\n(Que detalhe|O que esta cena|Em qual personagem|Você já conhecia|Para quem)[^\n]*\nSiga para receber/.test(out));
   });
 
   test('obra sem gancho cai na descrição, com teto menor que o antigo', () => {
@@ -259,7 +259,7 @@ describe('buildCaption - tempos litúrgicos da Páscoa (Quaresma a Pentecostes)'
         'Nápoles, 1890',
         '',
         'Que pergunta você faria a ele?',
-        'Mais obras no link da bio.',
+        'Siga para receber uma pintura bíblica por dia. Mais obras no link da bio.',
         '',
         '#Quaresma #BíbliaNaArte #ArteCristã #ArteSacra #Devocional',
       ].join('\n'),
