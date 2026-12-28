@@ -15,6 +15,9 @@ overrides:
   # mais o campo velho — mesmo aviso do comentário acima, achado de novo
   # na prática, ver ROADMAP.
   fast-uri: ">=4.2.3"
+  # CVE "high" de parse5 (GHSA-wp8c-jm64-5g84, achado 2026-12-27) — transitiva
+  # via web>jsdom, só devDependency de teste. Corrigida na 8.1.1.
+  parse5: ">=8.1.1"
   # CVE "high" de js-yaml (achado 2026-09-08, CI bloqueou o push do
   # re-export do vault) — transitiva via eslint>@eslint/eslintrc,
   # devDependency, nunca chega em produção, mas o pnpm audit não
