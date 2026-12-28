@@ -1,0 +1,44 @@
+name: Publicar carrossel (Instagram)
+
+# Publica no @artecristadiaria o carrossel do calendário
+# (social/carrosseis/schedule.json) marcado para hoje em São Paulo, ou o `id`
+# informado. O horário é disparado por um cron na VPS
+# (scripts/trigger-carousel.sh, 19:00 de São Paulo), pelo mesmo motivo do
+# post diário: o `schedule:` do Actions atrasa e às vezes não roda.
+#
+# O post diário (08:13) continua igual. Isto é além dele.
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'Publicar este carrossel (id do schedule.json), ignorando a data. Vazio = o do dia.'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Só mostra o que faria, sem postar (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: post-carousel
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Publica o carrossel
+        env:
+          CAROUSEL_ID: ${{ github.event.inputs.id }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '0' }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
+        run: node scripts/post-carousel.mjs
