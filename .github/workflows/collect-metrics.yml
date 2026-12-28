@@ -1,0 +1,29 @@
+name: Métricas do Instagram
+
+# Só lê. Toda segunda, 08:30 BRT (11:30 UTC), junta curtidas, comentários,
+# salvamentos, compartilhamentos e alcance dos últimos 30 posts e escreve
+# o relatório no resumo da execução (aba Summary) e como artefato.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 11 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Coletar métricas
+        env:
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_ACCOUNT_ID: ${{ secrets.INSTAGRAM_ACCOUNT_ID }}
+        run: node scripts/collect-metrics.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metricas
+          path: |
+            metricas.md
+            metricas.json
