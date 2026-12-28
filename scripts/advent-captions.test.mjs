@@ -84,7 +84,7 @@ describe('formato do post (reflexão abre, pergunta fecha)', () => {
 
   test('Instagram fecha com a pergunta do dia, antes da linha da bio', () => {
     const t = legendaDoAdvento('2026-12-08');
-    assert.ok(buildCaption(obra, opts).includes(`${t.pergunta}\nMais obras no link da bio.`));
+    assert.ok(buildCaption(obra, opts).includes(`${t.pergunta}\nSiga para receber uma pintura bíblica por dia. Mais obras no link da bio.`));
   });
 
   test('no período do Advento a descrição fica curta (até 400)', () => {
@@ -104,7 +104,7 @@ describe('formato do post (reflexão abre, pergunta fecha)', () => {
     const a = buildCaption(obra, { webBase: 'https://exemplo.test', date: '2027-01-20' });
     const b = buildCaption(obra, { webBase: 'https://exemplo.test', date: '2027-08-10' });
     assert.equal(a, b);
-    assert.match(a, /\?\nMais obras no link da bio\./);
+    assert.match(a, /\?\nSiga para receber uma pintura bíblica por dia\. Mais obras no link da bio\./);
   });
 
   test('Threads abre pela reflexão, fecha com a pergunta e cabe em 500 com título longo', () => {
