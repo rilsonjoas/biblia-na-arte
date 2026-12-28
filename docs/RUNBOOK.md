@@ -334,9 +334,54 @@ válido e com mais de 24 h) e grava `THREADS_ACCESS_TOKEN` / `INSTAGRAM_ACCESS_T
 token já venceu e a Meta recusar a troca, gere um novo no painel do app e rode de novo. `--dry-run` faz tudo menos gravar.
 Depois de gravar, confira: `gh secret list --repo rilsonjoas/biblia-na-arte` (data nova) e o post do dia seguinte.
 
-**Datas de referência (conferidas em 30/10/2026):** `INSTAGRAM_ACCESS_TOKEN` regravado em 28/10/2026 (renovar por volta de
-fim de dezembro); `THREADS_ACCESS_TOKEN` gravado em 04/09/2026 (**vence por volta de 03/11/2026**). O `gh secret list` mostra
-só a data de gravação; o vencimento real não é legível.
+**Datas de referência (conferidas em 27/12/2026):** `INSTAGRAM_ACCESS_TOKEN` regravado em 28/11/2026, então vence por volta de
+**27/01/2027**: renovar até meados de janeiro (os carrosséis de 30/01 em diante dependem disso). O `gh secret list` mostra só a data
+de gravação; o vencimento real não é legível. O workflow `check-tokens.yml` roda todo dia às 08:00 UTC e fica vermelho se o token
+estiver morto, mas **não avisa antes de vencer**. Threads está fora da publicação diária desde 20/12/2026.
+
+## Carrosséis do Instagram (publicação agendada)
+
+Além da Pintura do Dia (08:13), a conta publica carrosséis às **19:00 de São Paulo**, sem ninguém apertar nada.
+
+**Como funciona**
+1. O calendário é `social/carrosseis/schedule.json`: uma entrada por carrossel, com `id`, `date` (AAAA-MM-DD, dia em São Paulo),
+   `slides` (quantidade) e `caption` (legenda pronta, até 2200 caracteres).
+2. As imagens ficam em `social/carrosseis/<id>/01.jpg`, `02.jpg`... (1080 x 1350, JPEG). Não usam Git LFS: o `.gitattributes`
+   desliga o filtro só nesse caminho, porque a Meta baixa a imagem por URL pública (`raw.githubusercontent.com`, branch `main`) e o
+   LFS serviria só um ponteiro de texto.
+3. Um cron na VPS (`0 22 * * *` UTC = 19:00 em São Paulo) roda `/opt/biblia-na-arte/scripts/trigger-carousel.sh`, que dispara o
+   workflow `post-carousel.yml` pela API. O script `scripts/post-carousel.mjs` escolhe o carrossel com `date` igual a hoje e publica.
+4. Dia sem carrossel: o workflow termina verde sem fazer nada.
+5. Antes de postar, o script confere se os slides respondem e se já existe um post recente com a **mesma primeira linha de legenda**
+   (se existir, não duplica). Por isso, **nunca repita a primeira linha de legenda entre dois carrosséis**.
+
+**Rotinas**
+- **Mudar a data ou a legenda de um carrossel:** editar `date`/`caption` no `schedule.json`, abrir PR, mesclar na `main`. Vale o que
+  estiver na `main`. Duas entradas não podem ter a mesma data (o teste e o script recusam).
+- **Adicionar um carrossel novo:** gerar os slides 1080 x 1350, salvar como JPEG em `social/carrosseis/<id>/NN.jpg` (`id` só com
+  minúsculas, números e hífen), acrescentar a entrada no `schedule.json`, rodar `pnpm test:scripts` (valida o calendário e a existência
+  dos arquivos), PR, merge. Os slides precisam estar na `main` **antes das 19h do dia**.
+- **Testar sem postar:** `gh workflow run post-carousel.yml --repo rilsonjoas/biblia-na-arte -f id=<id> -f dry_run=true`.
+  Localmente: `DRY_RUN=1 CAROUSEL_ID=<id> node scripts/post-carousel.mjs`.
+- **Publicar um carrossel agora, fora do dia:** `gh workflow run post-carousel.yml --repo rilsonjoas/biblia-na-arte -f id=<id> -f dry_run=false`.
+  Foi assim que a Natividade saiu em 27/12/2026. Depois, ajuste a `date` dele para o dia em que saiu (a checagem de duplicata já
+  protege de um segundo post, mas o calendário deve refletir a realidade).
+- **Pular um dia ou cancelar:** tire a entrada do `schedule.json` (ou mude a `date`) e mescle na `main` antes das 19h.
+- **Ver se rodou:** `gh run list --repo rilsonjoas/biblia-na-arte --workflow post-carousel.yml --limit 5`, ou
+  `ssh narniano@debian13-4gb-narniano cat /opt/biblia-na-arte/logs/trigger-carousel-status.log` (só diz se o gatilho foi aceito).
+- **Desligar tudo:** `crontab -e` na VPS e apagar a linha do `trigger-carousel.sh`.
+
+**Se um dia falhar**
+- `Slide inacessível`: o JPEG não está na `main` ou o caminho/`id` está errado.
+- `OAuthException code 190`: token vencido. Ver a seção de renovação acima. O carrossel do dia **não** é reposto sozinho: depois de
+  renovar, publique-o com a rotina "publicar agora".
+- `media is not ready` ou erro transitório: o script já retenta; se falhar mesmo assim, rode de novo o workflow com o `id`.
+- A VPS fora do ar: o cron não dispara. Dispare à mão com `gh workflow run post-carousel.yml` (sem `id` publica o do dia).
+
+**Estado em 27/12/2026:** 22 carrosséis agendados, de 27/12/2026 (Natividade, já publicada) a 28/03/2027 (túmulo vazio). Primeira
+execução automática real: sábado 02/01/2027, 19h. Os fechos de versículo são copiados da ACF; a nota
+`12 - Redes sociais/Arte Cristã Diária/05 - Calendário de teste dos carrosséis.md` do cofre guarda as pendências de conferência de
+datas e atribuições de cada obra.
 
 ## Testes dos scripts de publicação
 
